@@ -62,7 +62,7 @@ suite "bunnery":
     writeFile(
       scriptPath,
       """
-include bunnery.nim
+include bunnery
 echo nimJsBuildCmd("src/main.nim", "build/out.nim.js")
 """,
     )

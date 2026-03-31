@@ -168,24 +168,6 @@ proc buildNimAndBundleJs*(
   )
   result = (nimCmd, bundleCmd)
 
-proc buildNimAndBundle*(
-    nimEntry: string,
-    nimJsOut = "",
-    bundleOut = "",
-    nimFlags = "",
-    bunFlags = "",
-    target = "browser",
-    format = "esm",
-    minify = true,
-    treeShake = true,
-    sourcemap = false,
-    run = true,
-): tuple[nimCmd: string, bundleCmd: string] =
-  buildNimAndBundleJs(
-    nimEntry, nimJsOut, bundleOut, nimFlags, bunFlags, target, format, minify,
-    treeShake, sourcemap, run,
-  )
-
 proc combinePrebuiltNimJs*(
     prebuiltNimJs: string,
     appJsEntry: string,

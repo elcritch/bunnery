@@ -42,6 +42,56 @@ echo cmds.bundleCmd
   - For `buildNimAndBundleJs`, this is based on resolved `nimJsOut`.
   - For `combinePrebuiltNimJs`, this is based on `prebuiltNimJs`.
 
+## Using `buildNimAndBundleJs` in a task
+
+Use this when you want your own task in `config.nims` or `.nimble`.
+
+`config.nims` example:
+
+```nim
+import bunnery/build
+
+task buildWeb, "Compile Nim to JS, then bundle with Bun":
+  discard buildNimAndBundleJs(
+    nimEntry = "src/main.nim",
+    nimFlags = "-d:release",
+    run = true
+  )
+```
+
+`.nimble` example:
+
+```nim
+import bunnery/build
+
+task buildWeb, "Build browser bundle":
+  discard buildNimAndBundleJs(
+    nimEntry = "src/main.nim",
+    nimJsOut = "",
+    bundleOut = "",
+    bunFlags = "--sourcemap",
+    run = true
+  )
+```
+
+`combinePrebuiltNimJs` example (`config.nims`):
+
+```nim
+import bunnery/build
+
+task bundleCombined, "Compile Nim JS with nim js, then combine with app JS":
+  let prebuiltNimJs = "build/prebuilt/main.js"
+
+  exec("nim js -d:release --out:" & prebuiltNimJs & " src/main.nim")
+
+  discard combinePrebuiltNimJs(
+    prebuiltNimJs = prebuiltNimJs,
+    appJsEntry = "src/app.js",
+    bundleOut = "dist/app.bundle.js",
+    run = true
+  )
+```
+
 ## Tasks module (imported separately)
 
 Task definitions are in `bunnery/tasks` and should be included from NimScript files (`config.nims` or `.nimble`):
@@ -70,4 +120,3 @@ Runnable NimScript sample:
 ```bash
 nim e --path:src tests/samples/include_bunnery.nims
 ```
-

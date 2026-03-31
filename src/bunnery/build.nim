@@ -149,7 +149,7 @@ proc buildNimAndBundleJs*(
     treeShake = true,
     sourcemap = false,
     run = true,
-): tuple[nimCmd: string, bundleCmd: string] =
+): tuple[nimCmd: string, bundleCmd: string] {.discardable.} =
   let resolvedNimJsOut =
     if nimJsOut.strip().len > 0:
       nimJsOut
@@ -180,7 +180,7 @@ proc combinePrebuiltNimJs*(
     treeShake = true,
     sourcemap = false,
     run = true,
-): tuple[combineEntry: string, bundleCmd: string] =
+): tuple[combineEntry: string, bundleCmd: string] {.discardable.} =
   let resolvedBundleOut =
     if bundleOut.strip().len > 0:
       bundleOut

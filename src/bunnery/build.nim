@@ -1,4 +1,3 @@
-
 import os
 import strutils
 
@@ -7,6 +6,12 @@ when not defined(nimscript):
 
 proc quoteShellArg*(value: string): string =
   "\"" & value.replace("\\", "\\\\").replace("\"", "\\\"") & "\""
+
+proc defaultNimJsOut*(nimEntry: string): string =
+  changeFileExt(nimEntry, "js")
+
+proc defaultBundleOut*(entryJs: string): string =
+  changeFileExt(entryJs, "bundle.js")
 
 proc ensureDir(path: string) =
   if path.len == 0 or path == ".":
@@ -26,17 +31,18 @@ proc toImportSpecifier*(fromFile: string, targetFile: string): string =
     relPath = "./" & relPath
   result = relPath
 
-proc nimJsBuildCmd*(nimEntry: string, nimJsOut: string, nimFlags = ""): string =
+proc nimJsBuildCmd*(nimEntry: string, nimJsOut = "", nimFlags = ""): string =
   var parts = @["nim js"]
   if nimFlags.strip().len > 0:
     parts.add(nimFlags.strip())
-  parts.add("--out:" & quoteShellArg(nimJsOut))
+  if nimJsOut.strip().len > 0:
+    parts.add("--out:" & quoteShellArg(nimJsOut))
   parts.add(quoteShellArg(nimEntry))
   result = parts.join(" ")
 
 proc bunBundleCmd*(
     entryJs: string,
-    bundleOut: string,
+    bundleOut = "",
     bunFlags = "",
     target = "browser",
     format = "esm",
@@ -44,6 +50,12 @@ proc bunBundleCmd*(
     treeShake = true,
     sourcemap = false,
 ): string =
+  let resolvedBundleOut =
+    if bundleOut.strip().len > 0:
+      bundleOut
+    else:
+      defaultBundleOut(entryJs)
+
   var parts =
     @[
       "bun build",
@@ -51,7 +63,7 @@ proc bunBundleCmd*(
       "--bundle",
       "--format=" & format,
       "--target=" & target,
-      "--outfile=" & quoteShellArg(bundleOut),
+      "--outfile=" & quoteShellArg(resolvedBundleOut),
     ]
   if treeShake:
     parts.add("--tree-shaking=true")
@@ -89,10 +101,13 @@ proc writeCombineEntry*(
   ].join("\n")
   writeFile(combineEntryFile, generated)
 
-proc buildNimJs*(
-    nimEntry: string, nimJsOut: string, nimFlags = "", run = true
-): string =
-  ensureDir(parentDir(nimJsOut))
+proc buildNimJs*(nimEntry: string, nimJsOut = "", nimFlags = "", run = true): string =
+  let resolvedNimJsOut =
+    if nimJsOut.strip().len > 0:
+      nimJsOut
+    else:
+      defaultNimJsOut(nimEntry)
+  ensureDir(parentDir(resolvedNimJsOut))
 
   result = nimJsBuildCmd(nimEntry, nimJsOut, nimFlags)
   if run:
@@ -100,7 +115,7 @@ proc buildNimJs*(
 
 proc bundleJs*(
     entryJs: string,
-    bundleOut: string,
+    bundleOut = "",
     bunFlags = "",
     target = "browser",
     format = "esm",
@@ -109,18 +124,23 @@ proc bundleJs*(
     sourcemap = false,
     run = true,
 ): string =
-  ensureDir(parentDir(bundleOut))
+  let resolvedBundleOut =
+    if bundleOut.strip().len > 0:
+      bundleOut
+    else:
+      defaultBundleOut(entryJs)
+  ensureDir(parentDir(resolvedBundleOut))
 
   result = bunBundleCmd(
-    entryJs, bundleOut, bunFlags, target, format, minify, treeShake, sourcemap
+    entryJs, resolvedBundleOut, bunFlags, target, format, minify, treeShake, sourcemap
   )
   if run:
     runCommand(result)
 
-proc buildNimAndBundle*(
+proc buildNimAndBundleJs*(
     nimEntry: string,
-    nimJsOut: string,
-    bundleOut: string,
+    nimJsOut = "",
+    bundleOut = "",
     nimFlags = "",
     bunFlags = "",
     target = "browser",
@@ -130,16 +150,46 @@ proc buildNimAndBundle*(
     sourcemap = false,
     run = true,
 ): tuple[nimCmd: string, bundleCmd: string] =
+  let resolvedNimJsOut =
+    if nimJsOut.strip().len > 0:
+      nimJsOut
+    else:
+      defaultNimJsOut(nimEntry)
+  let resolvedBundleOut =
+    if bundleOut.strip().len > 0:
+      bundleOut
+    else:
+      defaultBundleOut(resolvedNimJsOut)
+
   let nimCmd = buildNimJs(nimEntry, nimJsOut, nimFlags, run)
   let bundleCmd = bundleJs(
-    nimJsOut, bundleOut, bunFlags, target, format, minify, treeShake, sourcemap, run
+    resolvedNimJsOut, resolvedBundleOut, bunFlags, target, format, minify, treeShake,
+    sourcemap, run,
   )
   result = (nimCmd, bundleCmd)
+
+proc buildNimAndBundle*(
+    nimEntry: string,
+    nimJsOut = "",
+    bundleOut = "",
+    nimFlags = "",
+    bunFlags = "",
+    target = "browser",
+    format = "esm",
+    minify = true,
+    treeShake = true,
+    sourcemap = false,
+    run = true,
+): tuple[nimCmd: string, bundleCmd: string] =
+  buildNimAndBundleJs(
+    nimEntry, nimJsOut, bundleOut, nimFlags, bunFlags, target, format, minify,
+    treeShake, sourcemap, run,
+  )
 
 proc combinePrebuiltNimJs*(
     prebuiltNimJs: string,
     appJsEntry: string,
-    bundleOut: string,
+    bundleOut = "",
     bunFlags = "",
     combineEntryFile = "",
     target = "browser",
@@ -149,17 +199,22 @@ proc combinePrebuiltNimJs*(
     sourcemap = false,
     run = true,
 ): tuple[combineEntry: string, bundleCmd: string] =
+  let resolvedBundleOut =
+    if bundleOut.strip().len > 0:
+      bundleOut
+    else:
+      defaultBundleOut(prebuiltNimJs)
+
   let generatedEntry =
     if combineEntryFile.strip().len > 0:
       combineEntryFile
     else:
-      joinPath(parentDir(bundleOut), ".bunnery.combine.entry.js")
+      joinPath(parentDir(resolvedBundleOut), ".bunnery.combine.entry.js")
 
   writeCombineEntry(prebuiltNimJs, appJsEntry, generatedEntry)
 
   let bundleCmd = bundleJs(
-    generatedEntry, bundleOut, bunFlags, target, format, minify, treeShake, sourcemap,
-    run,
+    generatedEntry, resolvedBundleOut, bunFlags, target, format, minify, treeShake,
+    sourcemap, run,
   )
   result = (generatedEntry, bundleCmd)
-

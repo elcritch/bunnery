@@ -18,6 +18,10 @@ suite "bunnery":
     check cmd.contains("--out:\"build/app.nim.js\"")
     check cmd.endsWith("\"src/main.nim\"")
 
+  test "build nim js command uses nim default output location when omitted":
+    let cmd = nimJsBuildCmd("src/main.nim")
+    check cmd == "nim js \"src/main.nim\""
+
   test "build bun bundle command":
     let cmd = bunBundleCmd(
       "build/app.nim.js",
@@ -34,6 +38,16 @@ suite "bunnery":
     check cmd.contains("--minify")
     check cmd.contains("--external:fs")
     check cmd.contains("--outfile=\"dist/app.js\"")
+
+  test "bundle command uses bundle.js extension by default":
+    let cmd = bunBundleCmd("src/main.js")
+    check cmd.contains("--outfile=\"src/main.bundle.js\"")
+
+  test "buildNimAndBundleJs uses default nim and bundle outputs":
+    let cmds = buildNimAndBundleJs("src/main.nim", run = false)
+    check cmds.nimCmd == "nim js \"src/main.nim\""
+    check cmds.bundleCmd.contains("\"src/main.js\"")
+    check cmds.bundleCmd.contains("--outfile=\"src/main.bundle.js\"")
 
   test "write combine entry emits imports":
     let root = makeTempPath("combine")
@@ -56,17 +70,8 @@ suite "bunnery":
     check contents.contains("import \"")
 
   test "include bunnery.nim works in nimscript":
-    let root = makeTempPath("nimscript")
-    createDir(root)
-    let scriptPath = joinPath(root, "probe.nims")
-    writeFile(
-      scriptPath,
-      """
-include bunnery
-echo nimJsBuildCmd("src/main.nim", "build/out.nim.js")
-""",
-    )
-
+    let scriptPath =
+      joinPath(getCurrentDir(), "tests", "samples", "include_bunnery.nims")
     let cmd =
       "nim e --path:" & quoteShellArg(joinPath(getCurrentDir(), "src")) & " " &
       quoteShellArg(scriptPath)

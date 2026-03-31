@@ -29,6 +29,7 @@ import bunnery/build
 
 let cmds = buildNimAndBundleJs(
   nimEntry = "src/main.nim",
+  cssEntries = @["src/styles.css"],
   run = false
 )
 echo cmds.nimCmd
@@ -41,6 +42,34 @@ echo cmds.bundleCmd
 - `bundleOut = ""` means Bunnery writes to `<entry>.bundle.js`.
   - For `buildNimAndBundleJs`, this is based on resolved `nimJsOut`.
   - For `combinePrebuiltNimJs`, this is based on `prebuiltNimJs`.
+
+### CSS example
+
+Bundle JS with one or more CSS files:
+
+```nim
+import bunnery/build
+
+discard buildNimAndBundleJs(
+  nimEntry = "src/main.nim",
+  cssEntries = @["src/styles.css", "src/theme.css"],
+  bundleOut = "dist/app.bundle.js",
+  run = true
+)
+```
+
+Bundle a prebuilt JS entry with CSS directly:
+
+```nim
+import bunnery/build
+
+discard bundleJs(
+  entryJs = "src/app.js",
+  cssEntries = @["src/styles.css"],
+  bundleOut = "dist/site.bundle.js",
+  run = true
+)
+```
 
 ## Using `buildNimAndBundleJs` in a task
 
@@ -55,6 +84,7 @@ task buildWeb, "Compile Nim to JS, then bundle with Bun":
   discard buildNimAndBundleJs(
     nimEntry = "src/main.nim",
     nimFlags = "-d:release",
+    cssEntries = @["src/styles.css"],
     run = true
   )
 ```
@@ -69,6 +99,7 @@ task buildWeb, "Build browser bundle":
     nimEntry = "src/main.nim",
     nimJsOut = "",
     bundleOut = "",
+    cssEntries = @["src/styles.css", "src/theme.css"],
     bunFlags = "--sourcemap",
     run = true
   )
@@ -87,6 +118,7 @@ task bundleCombined, "Compile Nim JS with nim js, then combine with app JS":
   discard combinePrebuiltNimJs(
     prebuiltNimJs = prebuiltNimJs,
     appJsEntry = "src/app.js",
+    cssEntries = @["src/styles.css"],
     bundleOut = "dist/app.bundle.js",
     run = true
   )
@@ -108,6 +140,7 @@ Env vars supported by tasks:
 - `BUNNERY_NIM_ENTRY`
 - `BUNNERY_NIM_JS_OUT`
 - `BUNNERY_BUNDLE_OUT`
+- `BUNNERY_CSS_ENTRIES` (comma-separated, e.g. `src/styles.css,src/theme.css`)
 - `BUNNERY_NIM_FLAGS`
 - `BUNNERY_BUN_FLAGS`
 - `BUNNERY_PREBUILT_NIM_JS`

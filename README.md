@@ -135,6 +135,7 @@ include bunnery/tasks
 This adds:
 - `bunBuild`
 - `bunCombine`
+- `bunDownload`
 
 Env vars supported by tasks:
 - `BUNNERY_NIM_ENTRY`
@@ -145,6 +146,7 @@ Env vars supported by tasks:
 - `BUNNERY_BUN_FLAGS`
 - `BUNNERY_PREBUILT_NIM_JS`
 - `BUNNERY_APP_JS_ENTRY`
+- `BUN_VERSION` (optional, for `bunDownload`)
 
 ## Include helper sample
 

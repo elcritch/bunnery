@@ -1,3 +1,3 @@
-include bunnery.nim
+include bunnery
 
 echo nimJsBuildCmd("src/main.nim")

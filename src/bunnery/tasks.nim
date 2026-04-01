@@ -62,12 +62,3 @@ task bunCombine, "Bundle a prebuilt Nim JS output with additional JS":
   )
   echo "bunCombine output: " & resolvedBundleOut
 
-task bunInstall, "Download Bun into Atlas deps/bin/bun":
-  let installRoot = getEnv("BUN_INSTALL", "deps/bin/bun")
-  let bunVersion = getEnv("BUN_VERSION").strip()
-  var cmd = "curl -fsSL https://bun.sh/install | BUN_INSTALL=" & installRoot
-  if bunVersion.len > 0:
-    cmd.add(" BUN_VERSION=" & bunVersion)
-  cmd.add(" bash")
-  exec cmd
-  echo "Bun installed at " & joinPath(installRoot, "bin", "bun")
